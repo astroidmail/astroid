@@ -80,6 +80,7 @@ namespace Astroid {
       static const int THUMBNAIL_WIDTH        = 150; // px
       static const int ATTACHMENT_ICON_WIDTH  = 35;
       refptr<Gdk::Pixbuf> attachment_icon;
+      refptr<Gdk::Pixbuf> marked_icon;
 
     private:
       static int id;
