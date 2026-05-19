@@ -45,10 +45,16 @@ namespace Astroid {
     ready = false;
     thread_view = t;
 
-    /* load attachment icon */
+    /* load attachment and marked icons. These are sent to the web extension
+     * since the web process may not have a GTK screen. */
     Glib::RefPtr<Gtk::IconTheme> theme = Gtk::IconTheme::get_default();
     attachment_icon = theme->load_icon (
         "mail-attachment-symbolic",
+        ATTACHMENT_ICON_WIDTH,
+        Gtk::ICON_LOOKUP_USE_BUILTIN );
+
+    marked_icon = theme->load_icon (
+        "object-select-symbolic",
         ATTACHMENT_ICON_WIDTH,
         Gtk::ICON_LOOKUP_USE_BUILTIN );
 
@@ -72,11 +78,15 @@ namespace Astroid {
 
     LOG (debug) << "pc: closing";
 
-    istream.clear ();
-    ostream.clear ();
+    if (ready) {
+      istream.clear ();
+      ostream.clear ();
 
-    ext->close ();
-    srv->close ();
+      ext->close ();
+    }
+    if (srv) {
+      srv->close ();
+    }
   }
 
   void PageClient::init_web_extensions (WebKitWebContext * context) {
@@ -199,6 +209,21 @@ namespace Astroid {
     s.set_use_syslog (astroid->log_syslog);
     s.set_disable_log (astroid->disable_log);
     s.set_log_level (astroid->log_level);
+
+    /* send icons as PNG data, the web process might not have a GTK screen */
+    {
+      gchar * content = nullptr;
+      gsize   content_size = 0;
+
+      attachment_icon->save_to_buffer (content, content_size, "png");
+      s.set_attachment_icon (content, content_size);
+      g_free (content);
+      content = nullptr;
+
+      marked_icon->save_to_buffer (content, content_size, "png");
+      s.set_marked_icon (content, content_size);
+      g_free (content);
+    }
 
     /* send allowed URIs */
     s.add_allowed_uris (thread_view->home_uri);

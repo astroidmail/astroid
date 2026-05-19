@@ -129,19 +129,6 @@ AstroidExtension::AstroidExtension (
   Gio::init ();
   logging::add_common_attributes ();
 
-  /* load attachment icon */
-  Glib::RefPtr<Gtk::IconTheme> theme = Gtk::IconTheme::get_default();
-  attachment_icon = theme->load_icon (
-      "mail-attachment-symbolic",
-      ATTACHMENT_ICON_WIDTH,
-      Gtk::ICON_LOOKUP_USE_BUILTIN );
-
-  /* load marked icon */
-  marked_icon = theme->load_icon (
-      "object-select-symbolic",
-      ATTACHMENT_ICON_WIDTH,
-      Gtk::ICON_LOOKUP_USE_BUILTIN );
-
   /* retrieve socket address */
   gsize sz;
   const char * caddr = g_variant_get_string ((GVariant *) gaddr, &sz);
@@ -466,6 +453,25 @@ void AstroidExtension::handle_page (AstroidMessages::Page &s) {/*{{{*/
 
   /* store part / iframe css for later */
   part_css = s.part_css ();
+
+  /* load the icons sent from the UI process */
+  auto load_icon = [] (const std::string &data) -> refptr<Gdk::Pixbuf> {
+    if (data.empty ())
+      return refptr<Gdk::Pixbuf> ();
+
+    try {
+      auto mis = Gio::MemoryInputStream::create ();
+      mis->add_data (data.data (), data.size ());
+      return Gdk::Pixbuf::create_from_stream (mis);
+    } catch (Glib::Error &ex) {
+      LOG (error) << "could not load icon: " << ex.what ();
+    }
+
+    return refptr<Gdk::Pixbuf> ();
+  };
+
+  attachment_icon = load_icon (s.attachment_icon ());
+  marked_icon = load_icon (s.marked_icon ());
 
   /* store allowed uris */
   for (auto &s : s.allowed_uris ()) {
@@ -1408,6 +1414,9 @@ void AstroidExtension::insert_attachments (
 void AstroidExtension::set_attachment_icon (
     WebKitDOMHTMLElement * div_message)
 {
+  if (!attachment_icon)
+    return;
+
   GError *err;
 
   WebKitDOMHTMLElement * attachment_icon_img = DomUtils::select (
@@ -1446,6 +1455,9 @@ void AstroidExtension::set_attachment_icon (
 }
 
 void AstroidExtension::load_marked_icon (WebKitDOMHTMLElement * div_message) {
+
+  if (!marked_icon)
+    return;
 
   WebKitDOMHTMLElement * marked_icon_img = DomUtils::select (
       WEBKIT_DOM_NODE (div_message),

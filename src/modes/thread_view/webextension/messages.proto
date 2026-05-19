@@ -88,6 +88,9 @@ message Page {
   bool   use_syslog = 6;
   bool   disable_log = 7;
   string log_level = 8;
+
+  bytes  attachment_icon = 9;
+  bytes  marked_icon = 10;
 }
 
 message Info {
