@@ -55,7 +55,6 @@ namespace Astroid {
   QueryLoader::~QueryLoader () {
     LOG (debug) << "ql: destruct.";
     stop (true);
-    list_store->clear ();
     std::queue<refptr<NotmuchThread>> ().swap (to_list_store);
     std::queue<ustring> ().swap (changed_threads);
   }
@@ -78,7 +77,7 @@ namespace Astroid {
   void QueryLoader::reload () {
     stop ();
     std::lock_guard<std::mutex> lk (to_list_m);
-    list_store->clear ();
+    list_view->clear_store ();
 
     std::queue<refptr<NotmuchThread>> ().swap (to_list_store);
 
