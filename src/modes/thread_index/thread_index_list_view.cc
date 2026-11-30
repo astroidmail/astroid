@@ -96,8 +96,7 @@ namespace Astroid {
     main_window     = _thread_index->main_window;
     list_store.clear ();
     list_store      = store;
-    filtered_store  = Gtk::TreeModelFilter::create (list_store);
-    filtered_store->set_visible_func (sigc::mem_fun (this, &ThreadIndexListView::filter_visible_row));
+    create_filter ();
 
     config = astroid->config ("thread_index");
     page_jump_rows     = config.get<int>("page_jump_rows");
@@ -239,6 +238,24 @@ namespace Astroid {
 
   ThreadIndexListView::~ThreadIndexListView () {
     LOG (debug) << "tilv: deconstruct.";
+  }
+
+  void ThreadIndexListView::create_filter () {
+    filtered_store  = Gtk::TreeModelFilter::create (list_store);
+    filtered_store->set_visible_func (sigc::mem_fun (this, &ThreadIndexListView::filter_visible_row));
+  }
+
+  void ThreadIndexListView::clear_store () {
+    /* Clearing a list store while a TreeModelFilter is attached is quadratic in
+     * the number of rows: the filter updates its row mapping for every deletion.
+     * Detach the view and drop the filter while clearing, then recreate it. */
+    unset_model ();
+    filtered_store.reset ();
+
+    list_store->clear ();
+
+    create_filter ();
+    set_model (filtered_store);
   }
 
   bool ThreadIndexListView::filter_visible_row ( const Gtk::TreeIter & iter)

@@ -71,6 +71,8 @@ namespace Astroid {
       void update_bg_image ();
       void set_sort_type (notmuch_sort_t sort);
 
+      void clear_store ();
+
       bool filter_visible_row ( const Gtk::TreeIter & iter );
       ustring              filter_txt;
       std::vector<ustring> filter;
@@ -114,6 +116,8 @@ namespace Astroid {
       virtual bool on_key_press_event (GdkEventKey *) override;
 
     private:
+      void create_filter ();
+
       std::chrono::time_point<std::chrono::steady_clock> last_redraw;
       bool redraw ();
   };
